@@ -1,0 +1,42 @@
+services:
+
+  middleware:
+    build:
+      context: ./middleware
+    container_name: middleware
+    ports:
+      - "9000:9000"   # TCP log intake
+      - "8080:8080"   # HTTP metrics /metrics /dropped /health
+    volumes:
+      - ./output:/output
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s=socket.socket(); s.connect(('localhost',9000)); s.close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  producer:
+    build:
+      context: ./producer
+    container_name: producer
+    depends_on:
+      middleware:
+        condition: service_healthy
+    environment:
+      BATCH_SIZE: "1"    # logs per tick
+      DELAY_MS: "30"     # ms between ticks (~33 TPS baseline)
+    restart: unless-stopped
+
+  # High-throughput performance test (uncomment to run)
+  # producer-perf:
+  #   build:
+  #     context: ./producer
+  #   container_name: producer-perf
+  #   depends_on:
+  #     middleware:
+  #       condition: service_healthy
+  #   environment:
+  #     BATCH_SIZE: "20"
+  #     DELAY_MS: "10"
+  #   restart: "no"
