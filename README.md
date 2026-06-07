@@ -46,7 +46,7 @@
 
 ```bash
 # Projeyi klonla / dizine gir
-cd middleware-project
+cd veri_arakatman_projesi
 
 # İki konteyneri derle ve başlat
 docker compose up --build
